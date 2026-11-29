@@ -841,7 +841,17 @@ const displayLogs = [...filteredLogs].reverse();
               {displayLogs.map((log, idx) => (
                 <tr>
                   <td class="log-id">#{log.id_log}</td>
-                  <td class="log-time">{new Date(log.waktu_kejadian).toLocaleString('id-ID')}</td>
+                  <td class="log-time">
+                    {new Date(log.waktu_kejadian).toLocaleString('id-ID', {
+                      timeZone: 'Asia/Jakarta',
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit'
+                    })} WIB
+                  </td>
                   <td>
                     <div class="admin-name">{log.username}</div>
                     {log.ip_address && <div class="admin-ip">{log.ip_address}</div>}
@@ -859,7 +869,7 @@ const displayLogs = [...filteredLogs].reverse();
                   </td>
                   <td>
                     {log.diffs.length > 0 ? (
-                      <details open={log.aksi === 'UPDATE_MOBIL' && idx < 3}>
+                      <details open={(log.aksi === 'UPDATE_MOBIL' || log.aksi === 'UPDATE_PROMO') && idx < 3}>
                         <summary>Lihat Rincian ({log.changedFields.length} field berubah)</summary>
                         <div class="diff-panel">
                           {log.changedFields.map((d) => (
@@ -868,12 +878,12 @@ const displayLogs = [...filteredLogs].reverse();
                                 <span>{d.label}</span>
                                 <span class="tag-hi">DIUBAH</span>
                               </div>
-                              {log.aksi === 'UPDATE_MOBIL' && (
+                              {(log.aksi === 'UPDATE_MOBIL' || log.aksi === 'UPDATE_PROMO') && (
                                 <div><span class="val-before">Sebelum: {d.before}</span></div>
                               )}
                               <div><span class="val-after">Sesudah: {d.after}</span></div>
 
-                              {d.key === 'gambar_mobil' && (d.beforeImages.length > 0 || d.afterImages.length > 0) && (
+                              {(d.key === 'gambar_mobil' || d.key === 'promo_gambar') && (d.beforeImages.length > 0 || d.afterImages.length > 0) && (
                                 <div style="margin-top:8px;">
                                   {d.beforeImages.length > 0 && (
                                     <div>

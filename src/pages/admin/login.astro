@@ -5,6 +5,18 @@ export const prerender = false;
 import { pool } from '../../lib/db.js';
 import crypto from 'crypto';
 
+function verifyPassword(inputPassword, storedValue) {
+  if (typeof inputPassword !== 'string' || typeof storedValue !== 'string' || !storedValue.includes(':')) {
+    return false;
+  }
+  const [salt, key] = storedValue.split(':');
+  const keyBuffer = Buffer.from(key, 'hex');
+  const derivedKey = crypto.scryptSync(inputPassword, salt, 64);
+
+  if (keyBuffer.length !== derivedKey.length) return false;
+  return crypto.timingSafeEqual(keyBuffer, derivedKey);
+}
+
 let errorMessage = '';
 
 if (Astro.request.method === 'POST') {
@@ -24,14 +36,14 @@ if (Astro.request.method === 'POST') {
       password = body.password;
     }
 
-    const [rows] = await pool.query('SELECT * FROM Admin WHERE username = ? AND password = ?', [username, password]);
+    const [rows] = await pool.query('SELECT * FROM Admin WHERE username = ?', [username]);
+    const admin = rows[0];
     
-    if (rows.length > 0) {
+    if (admin && verifyPassword(password, admin.password)) {
       const admin = rows[0];
       const sessionId = crypto.randomUUID();
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-      // Hapus semua session yang sudah expired sebelum membuat session baru
       await pool.query('DELETE FROM Session WHERE expiration_time <= NOW()');
 
       await pool.query('INSERT INTO Session (session_id, admin_id, expiration_time) VALUES (?, ?, ?)', [

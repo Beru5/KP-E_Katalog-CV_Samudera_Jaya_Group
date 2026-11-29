@@ -14,6 +14,13 @@ const FIELD_LABELS = {
 	gambar_mobil: "Foto / Gambar Mobil",
 	bukti_penjualan: "Bukti Penjualan",
 	status: "Status",
+
+	promo_judul: "Judul Promo",
+	promo_kategori: "Kategori Promo",
+	promo_mulai: "Tanggal Mulai",
+	promo_berakhir: "Tanggal Berakhir",
+	promo_gambar: "Banner / Gambar Promo",
+	promo_deskripsi: "Deskripsi Promo",
 };
 
 function parseJsonSafe(raw) {
@@ -54,7 +61,7 @@ export function formatFieldValue(fieldKey, val) {
 		return `${val} CC`;
 	}
 
-	if (fieldKey === "gambar_mobil") {
+	if (fieldKey === "gambar_mobil" || fieldKey === "promo_gambar") {
 		const imgs = normalizeImages(val);
 		if (imgs.length === 0) return "Tidak ada foto";
 		return `${imgs.length} file (${imgs.map((p) => String(p).split("/").pop()).join(", ")})`;
@@ -75,13 +82,16 @@ export function buildFieldDiff(sebelumRaw, sesudahRaw) {
 
 	if (!sebelum && sesudah && typeof sesudah === "object") {
 		return Object.keys(sesudah)
-			.filter((k) => k !== "id_mobil")
+			.filter((k) => k !== "id_mobil" && k !== "promo_id")
 			.map((key) => ({
 				key,
 				label: FIELD_LABELS[key] || key,
 				before: "-",
 				after: formatFieldValue(key, sesudah[key]),
-				afterImages: key === "gambar_mobil" ? normalizeImages(sesudah[key]) : [],
+				afterImages:
+					key === "gambar_mobil" || key === "promo_gambar"
+						? normalizeImages(sesudah[key])
+						: [],
 				beforeImages: [],
 				changed: true,
 			}));
@@ -89,13 +99,16 @@ export function buildFieldDiff(sebelumRaw, sesudahRaw) {
 
 	if (sebelum && !sesudah && typeof sebelum === "object") {
 		return Object.keys(sebelum)
-			.filter((k) => k !== "id_mobil")
+			.filter((k) => k !== "id_mobil" && k !== "promo_id")
 			.map((key) => ({
 				key,
 				label: FIELD_LABELS[key] || key,
 				before: formatFieldValue(key, sebelum[key]),
 				after: "Dihapus",
-				beforeImages: key === "gambar_mobil" ? normalizeImages(sebelum[key]) : [],
+				beforeImages:
+					key === "gambar_mobil" || key === "promo_gambar"
+						? normalizeImages(sebelum[key])
+						: [],
 				afterImages: [],
 				changed: true,
 			}));
@@ -103,13 +116,14 @@ export function buildFieldDiff(sebelumRaw, sesudahRaw) {
 
 	const allKeys = Array.from(
 		new Set([...Object.keys(sebelum || {}), ...Object.keys(sesudah || {})]),
-	).filter((k) => k !== "id_mobil");
+	).filter((k) => k !== "id_mobil" && k !== "promo_id");
 
 	return allKeys.map((key) => {
 		const rawBefore = sebelum ? sebelum[key] : undefined;
 		const rawAfter = sesudah ? sesudah[key] : undefined;
 
-		const isImageField = key === "gambar_mobil" || key === "bukti_penjualan";
+		const isImageField =
+			key === "gambar_mobil" || key === "bukti_penjualan" || key === "promo_gambar";
 		const normBefore = isImageField
 			? JSON.stringify(normalizeImages(rawBefore))
 			: JSON.stringify(rawBefore ?? null);
@@ -124,8 +138,10 @@ export function buildFieldDiff(sebelumRaw, sesudahRaw) {
 			label: FIELD_LABELS[key] || key,
 			before: formatFieldValue(key, rawBefore),
 			after: formatFieldValue(key, rawAfter),
-			beforeImages: key === "gambar_mobil" ? normalizeImages(rawBefore) : [],
-			afterImages: key === "gambar_mobil" ? normalizeImages(rawAfter) : [],
+			beforeImages:
+				key === "gambar_mobil" || key === "promo_gambar" ? normalizeImages(rawBefore) : [],
+			afterImages:
+				key === "gambar_mobil" || key === "promo_gambar" ? normalizeImages(rawAfter) : [],
 			changed,
 		};
 	});

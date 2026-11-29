@@ -3,6 +3,7 @@
 export const prerender = false;
 import { pool } from '../../../lib/db.js';
 import { uploadGambarKeCloud, hapusGambarDariCloud } from '../../../lib/upload.js';
+import { catatLog } from '../../../lib/auditLog.js';
 
 const sessionId = Astro.cookies.get('admin_session')?.value;
 if (!sessionId) return Astro.redirect('/admin/login');
@@ -17,12 +18,21 @@ if (sessionRows.length === 0) {
   return Astro.redirect('/admin/login');
 }
 
+const currentAdmin = sessionRows[0];
+const ipAddress = Astro.clientAddress || Astro.request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
+
 const { id } = Astro.params;
 let errorMessage = '';
 
 const [rows] = await pool.query('SELECT * FROM Promo WHERE promo_id = ?', [id]);
 if (rows.length === 0) return Astro.redirect('/admin/promo');
 const promo = rows[0];
+
+const formatDateForInput = (dateString) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toISOString().split('T')[0];
+};
 
 if (Astro.request.method === 'POST') {
   try {
@@ -32,7 +42,7 @@ if (Astro.request.method === 'POST') {
     const promo_kategori = formData.get('promo_kategori')?.toString().trim();
     const promo_mulai = formData.get('promo_mulai')?.toString().trim();
     const promo_berakhir = formData.get('promo_berakhir')?.toString().trim();
-    const promo_deskripsi = formData.get('promo_deskripsi')?.toString().trim();
+    const promo_deskripsi = formData.get('promo_deskripsi')?.toString().trim() || '';
 
     if (!promo_judul || !promo_kategori || !promo_mulai || !promo_berakhir) {
       throw new Error("Judul, Kategori, Tanggal Mulai, dan Tanggal Berakhir wajib diisi.");
@@ -53,6 +63,34 @@ if (Astro.request.method === 'POST') {
       WHERE promo_id = ?
     `, [promo_judul, promo_kategori, promo_mulai, promo_berakhir, promo_gambar_path, promo_deskripsi, id]);
 
+    await catatLog({
+      admin_id: currentAdmin.admin_id,
+      username: currentAdmin.username,
+      aksi: 'UPDATE_PROMO',
+      entitas: 'Promo',
+      target_id: promo.promo_id,
+      ringkasan: `Memperbarui data promo #${promo.promo_id}: ${promo_judul}`,
+      data_sebelum: {
+        promo_id: promo.promo_id,
+        promo_judul: promo.promo_judul,
+        promo_kategori: promo.promo_kategori,
+        promo_mulai: formatDateForInput(promo.promo_mulai),
+        promo_berakhir: formatDateForInput(promo.promo_berakhir),
+        promo_gambar: promo.promo_gambar,
+        promo_deskripsi: promo.promo_deskripsi || ''
+      },
+      data_sesudah: {
+        promo_id: promo.promo_id,
+        promo_judul,
+        promo_kategori,
+        promo_mulai,
+        promo_berakhir,
+        promo_gambar: promo_gambar_path,
+        promo_deskripsi
+      },
+      ip_address: ipAddress
+    });
+
     if (hasNewImage && promo.promo_gambar) {
       await hapusGambarDariCloud(promo.promo_gambar);
     }
@@ -63,12 +101,6 @@ if (Astro.request.method === 'POST') {
     errorMessage = `Gagal memperbarui promo: ${err.message || 'Terjadi kesalahan pada database.'}`;
   }
 }
-
-const formatDateForInput = (dateString) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  return date.toISOString().split('T')[0];
-};
 ---
 
 <html lang="id">

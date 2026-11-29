@@ -3,6 +3,7 @@
 export const prerender = false;
 import { pool } from '../../../lib/db.js';
 import { hapusGambarDariCloud } from '../../../lib/upload.js';
+import { catatLog } from '../../../lib/auditLog.js';
 
 const sessionId = Astro.cookies.get('admin_session')?.value;
 if (!sessionId) return Astro.redirect('/admin/login');
@@ -17,6 +18,14 @@ if (sessionRows.length === 0) {
   return Astro.redirect('/admin/login');
 }
 
+const currentAdmin = sessionRows[0];
+const ipAddress = Astro.clientAddress || Astro.request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
+
+const formatDateOnly = (dateString) => {
+  if (!dateString) return '';
+  return new Date(dateString).toISOString().split('T')[0];
+};
+
 if (Astro.request.method === 'POST') {
   const formData = await Astro.request.formData();
   const action = formData.get('action');
@@ -24,11 +33,35 @@ if (Astro.request.method === 'POST') {
   if (action === 'delete') {
     const promo_id = formData.get('promo_id');
     if (promo_id) {
-      const [existingRows] = await pool.query('SELECT promo_gambar FROM Promo WHERE promo_id = ?', [promo_id]);
+      const [existingRows] = await pool.query('SELECT * FROM Promo WHERE promo_id = ?', [promo_id]);
       await pool.query('DELETE FROM Promo WHERE promo_id = ?', [promo_id]);
 
-      if (existingRows.length > 0 && existingRows[0].promo_gambar) {
-        await hapusGambarDariCloud(existingRows[0].promo_gambar);
+      if (existingRows.length > 0) {
+        const oldPromo = existingRows[0];
+
+        await catatLog({
+          admin_id: currentAdmin.admin_id,
+          username: currentAdmin.username,
+          aksi: 'DELETE_PROMO',
+          entitas: 'Promo',
+          target_id: oldPromo.promo_id,
+          ringkasan: `Menghapus promo #${oldPromo.promo_id}: ${oldPromo.promo_judul}`,
+          data_sebelum: {
+            promo_id: oldPromo.promo_id,
+            promo_judul: oldPromo.promo_judul,
+            promo_kategori: oldPromo.promo_kategori,
+            promo_mulai: formatDateOnly(oldPromo.promo_mulai),
+            promo_berakhir: formatDateOnly(oldPromo.promo_berakhir),
+            promo_gambar: oldPromo.promo_gambar,
+            promo_deskripsi: oldPromo.promo_deskripsi || ''
+          },
+          data_sesudah: null,
+          ip_address: ipAddress
+        });
+
+        if (oldPromo.promo_gambar) {
+          await hapusGambarDariCloud(oldPromo.promo_gambar);
+        }
       }
 
       return Astro.redirect('/admin/promo');

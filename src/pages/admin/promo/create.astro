@@ -3,6 +3,7 @@
 export const prerender = false;
 import { pool } from '../../../lib/db.js';
 import { uploadGambarKeCloud } from '../../../lib/upload.js';
+import { catatLog } from '../../../lib/auditLog.js';
 
 const sessionId = Astro.cookies.get('admin_session')?.value;
 if (!sessionId) return Astro.redirect('/admin/login');
@@ -17,6 +18,9 @@ if (sessionRows.length === 0) {
   return Astro.redirect('/admin/login');
 }
 
+const currentAdmin = sessionRows[0];
+const ipAddress = Astro.clientAddress || Astro.request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
+
 let errorMessage = '';
 
 if (Astro.request.method === 'POST') {
@@ -27,7 +31,7 @@ if (Astro.request.method === 'POST') {
     const promo_kategori = formData.get('promo_kategori')?.toString().trim();
     const promo_mulai = formData.get('promo_mulai')?.toString().trim();
     const promo_berakhir = formData.get('promo_berakhir')?.toString().trim();
-    const promo_deskripsi = formData.get('promo_deskripsi')?.toString().trim();
+    const promo_deskripsi = formData.get('promo_deskripsi')?.toString().trim() || '';
 
     if (!promo_judul || !promo_kategori || !promo_mulai || !promo_berakhir) {
       throw new Error("Judul, Kategori, Tanggal Mulai, dan Tanggal Berakhir wajib diisi.");
@@ -40,10 +44,32 @@ if (Astro.request.method === 'POST') {
       promo_gambar_path = await uploadGambarKeCloud(imageFile, 'samudera-jaya/promo');
     }
 
-    await pool.query(`
+    const [insertResult] = await pool.query(`
       INSERT INTO Promo (promo_judul, promo_kategori, promo_mulai, promo_berakhir, promo_gambar, promo_deskripsi)
       VALUES (?, ?, ?, ?, ?, ?)
     `, [promo_judul, promo_kategori, promo_mulai, promo_berakhir, promo_gambar_path, promo_deskripsi]);
+
+    const newPromoId = insertResult.insertId;
+
+    await catatLog({
+      admin_id: currentAdmin.admin_id,
+      username: currentAdmin.username,
+      aksi: 'CREATE_PROMO',
+      entitas: 'Promo',
+      target_id: newPromoId,
+      ringkasan: `Menambahkan promo baru #${newPromoId}: ${promo_judul} (${promo_kategori})`,
+      data_sebelum: null,
+      data_sesudah: {
+        promo_id: newPromoId,
+        promo_judul,
+        promo_kategori,
+        promo_mulai,
+        promo_berakhir,
+        promo_gambar: promo_gambar_path,
+        promo_deskripsi
+      },
+      ip_address: ipAddress
+    });
 
     return Astro.redirect('/admin/promo');
   } catch (err) {
