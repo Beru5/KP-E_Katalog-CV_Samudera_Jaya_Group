@@ -1,6 +1,5 @@
 // @ts-nocheck
 
-// Rank Sum
 export function calculateRankSumWeights(chosenPriorities = []) {
 	const weights = {
 		harga: 0,

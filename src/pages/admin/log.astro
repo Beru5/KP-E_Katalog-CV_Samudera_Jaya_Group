@@ -18,13 +18,11 @@ if (sessionRows.length === 0) {
   return Astro.redirect('/admin/login');
 }
 
-// Ambil parameter filter (tanggal + jam, aksi, akun admin)
 const filterDariWaktu = Astro.url.searchParams.get('dari_waktu')?.trim() || '';
 const filterSampaiWaktu = Astro.url.searchParams.get('sampai_waktu')?.trim() || '';
 const filterAksi = Astro.url.searchParams.get('aksi')?.trim() || '';
 const filterAdmin = Astro.url.searchParams.get('admin')?.trim() || '';
 
-// Ambil seluruh log secara urut dari awal untuk validasi rantai hash yang utuh
 const [allLogs] = await pool.query('SELECT * FROM Admin_Audit_Log ORDER BY id_log ASC');
 
 let expectedPrevHash = '0'.repeat(64);
@@ -63,15 +61,12 @@ const verifiedLogs = allLogs.map((row) => {
 
 const isAllIntact = verifiedLogs.every((item) => item.isValid);
 
-// Daftar opsi unik untuk dropdown Aksi dan Akun Admin
 const aksiOptions = Array.from(new Set(allLogs.map((r) => r.aksi).filter(Boolean))).sort();
 const adminOptions = Array.from(new Set(allLogs.map((r) => r.username).filter(Boolean))).sort();
 
-// Parse rentang tanggal + jam (format datetime-local: YYYY-MM-DDTHH:mm atau YYYY-MM-DDTHH:mm:ss)
 const dariDate = filterDariWaktu ? new Date(filterDariWaktu) : null;
 const sampaiDate = filterSampaiWaktu ? new Date(filterSampaiWaktu) : null;
 
-// Jika user mengisi sampai_waktu tanpa detik, pastikan mencakup hingga akhir menit tersebut (:59.999)
 if (sampaiDate && !Number.isNaN(sampaiDate.getTime()) && filterSampaiWaktu.length === 16) {
   sampaiDate.setSeconds(59, 999);
 }
@@ -153,9 +148,20 @@ const displayLogs = [...filteredLogs].reverse();
 
     .brand-title {
       display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-title img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-title-text {
+      display: flex;
       flex-direction: column;
       gap: 2px;
-      text-decoration: none;
     }
 
     .brand-title .brand-main {
@@ -725,8 +731,11 @@ const displayLogs = [...filteredLogs].reverse();
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="/admin/dashboard" class="brand-title">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="brand-title-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </div>
       </a>
       <h2>Admin Panel</h2>
     </div>

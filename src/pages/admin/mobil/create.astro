@@ -3,8 +3,7 @@
 export const prerender = false;
 import { pool } from '../../../lib/db.js';
 import { catatLog } from '../../../lib/auditLog.js';
-import fs from 'node:fs';
-import path from 'node:path';
+import { uploadGambarKeCloud } from '../../../lib/upload.js';
 
 const sessionId = Astro.cookies.get('admin_session')?.value;
 if (!sessionId) return Astro.redirect('/admin/login');
@@ -69,18 +68,11 @@ if (Astro.request.method === 'POST') {
 
     const imageFiles = formData.getAll('gambar_mobil');
     const savedFileNames = [];
-    const uploadDir = path.resolve('./public/uploads');
-
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
 
     for (const file of imageFiles) {
       if (file && typeof file === 'object' && file.size > 0) {
-        const buffer = Buffer.from(await file.arrayBuffer());
-        const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
-        fs.writeFileSync(path.join(uploadDir, fileName), buffer);
-        savedFileNames.push(`/uploads/${fileName}`);
+        const imageUrl = await uploadGambarKeCloud(file, 'samudera-jaya/mobil');
+        savedFileNames.push(imageUrl);
       }
     }
 
@@ -199,12 +191,25 @@ if (Astro.request.method === 'POST') {
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    
     .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-title img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-title-text {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      text-decoration: none;
     }
+
 
     .brand-title .brand-main {
       font-size: 18px;
@@ -553,8 +558,11 @@ if (Astro.request.method === 'POST') {
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="/admin/dashboard" class="brand-title">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="brand-title-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </div>
       </a>
       <h2>Admin Panel</h2>
     </div>

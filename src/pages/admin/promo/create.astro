@@ -2,11 +2,20 @@
 // @ts-nocheck
 export const prerender = false;
 import { pool } from '../../../lib/db.js';
-import fs from 'node:fs';
-import path from 'node:path';
+import { uploadGambarKeCloud } from '../../../lib/upload.js';
 
 const sessionId = Astro.cookies.get('admin_session')?.value;
 if (!sessionId) return Astro.redirect('/admin/login');
+
+const [sessionRows] = await pool.query(`
+  SELECT * FROM Session s JOIN Admin a ON s.admin_id = a.admin_id 
+  WHERE s.session_id = ? AND s.expiration_time > NOW()
+`, [sessionId]);
+
+if (sessionRows.length === 0) {
+  Astro.cookies.delete('admin_session', { path: '/' });
+  return Astro.redirect('/admin/login');
+}
 
 let errorMessage = '';
 
@@ -28,14 +37,7 @@ if (Astro.request.method === 'POST') {
     let promo_gambar_path = '/default-promo.png';
 
     if (imageFile && typeof imageFile === 'object' && imageFile.size > 0) {
-      const uploadDir = path.resolve('./public/uploads/promo');
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
-      const buffer = Buffer.from(await imageFile.arrayBuffer());
-      const fileName = `promo-${Date.now()}-${imageFile.name.replace(/\s+/g, '_')}`;
-      fs.writeFileSync(path.join(uploadDir, fileName), buffer);
-      promo_gambar_path = `/uploads/promo/${fileName}`;
+      promo_gambar_path = await uploadGambarKeCloud(imageFile, 'samudera-jaya/promo');
     }
 
     await pool.query(`
@@ -109,12 +111,25 @@ if (Astro.request.method === 'POST') {
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    
     .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-title img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-title-text {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      text-decoration: none;
     }
+
 
     .brand-title .brand-main {
       font-size: 18px;
@@ -420,8 +435,11 @@ if (Astro.request.method === 'POST') {
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="/admin/dashboard" class="brand-title">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="brand-title-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </div>
       </a>
       <h2>Admin Panel</h2>
     </div>
@@ -429,7 +447,9 @@ if (Astro.request.method === 'POST') {
     <nav class="sidebar-nav">
       <a href="/admin/dashboard">Dashboard</a>
       <a href="/admin/mobil">Kelola Mobil</a>
+      <a href="/admin/mobil/arsip">Arsip Terjual</a>
       <a href="/admin/promo" class="active">Kelola Promo</a>
+      <a href="/admin/log">Audit Log</a>
     </nav>
 
     <a href="/admin/logout" class="logout">Logout</a>

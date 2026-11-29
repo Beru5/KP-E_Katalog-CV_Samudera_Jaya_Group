@@ -1,9 +1,7 @@
 import { defineConfig } from "astro/config";
-
-import node from "@astrojs/node";
+import vercel from "@astrojs/vercel";
 
 export default defineConfig({
-  adapter: node({
-    mode: "standalone"
-  })
+	output: "server",
+	adapter: vercel(),
 });

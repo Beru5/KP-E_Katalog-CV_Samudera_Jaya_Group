@@ -12,8 +12,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.6",
+    "@astrojs/vercel": "^11.0.22",
     "astro": "^7.3.5",
+    "cloudinary": "^2.11.0",
     "mysql2": "^3.24.5"
   },
   "allowScripts": {

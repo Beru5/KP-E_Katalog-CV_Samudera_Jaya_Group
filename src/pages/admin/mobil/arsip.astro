@@ -22,6 +22,17 @@ const successMessage = statusParam === 'sold'
   : '';
 
 const [arsipRows] = await pool.query('SELECT * FROM Mobil_Terjual ORDER BY tanggal_terjual DESC, id_arsip DESC');
+
+function parseImages(imageField) {
+  if (!imageField) return [];
+  if (Array.isArray(imageField)) return imageField;
+  try {
+    const parsed = JSON.parse(imageField);
+    return Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
+  } catch {
+    return [imageField];
+  }
+}
 ---
 
 <html lang="id">
@@ -81,12 +92,25 @@ const [arsipRows] = await pool.query('SELECT * FROM Mobil_Terjual ORDER BY tangg
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    
     .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-title img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-title-text {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      text-decoration: none;
     }
+
 
     .brand-title .brand-main {
       font-size: 18px;
@@ -236,7 +260,7 @@ const [arsipRows] = await pool.query('SELECT * FROM Mobil_Terjual ORDER BY tangg
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 760px;
+      min-width: 820px;
     }
 
     thead th {
@@ -367,6 +391,272 @@ const [arsipRows] = await pool.query('SELECT * FROM Mobil_Terjual ORDER BY tangg
       background: #0d9488;
     }
 
+    .btn-detail {
+      background: #1f2937;
+      color: var(--white);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-detail:hover {
+      background: #374151;
+      transform: translateY(-1px);
+    }
+
+    /* ================= MODAL DETAIL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--white);
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--border-color);
+      background: #fafafa;
+    }
+
+    .modal-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .modal-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .modal-header h3 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .modal-date {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .modal-close {
+      background: #f3f4f6;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: #e5e7eb;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 24px 26px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .detail-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .detail-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    .detail-gallery a {
+      display: block;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid var(--border-color);
+      aspect-ratio: 4 / 3;
+      background: #f3f4f6;
+    }
+
+    .detail-gallery img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+
+    .detail-gallery a:hover img {
+      transform: scale(1.04);
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .spec-item {
+      background: #f9fafb;
+      border: 1px solid #f3f4f6;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .spec-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .spec-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .spec-value.price {
+      color: var(--primary);
+    }
+
+    .desc-box {
+      background: #f9fafb;
+      border: 1px solid #f3f4f6;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      color: #374151;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+
+    .proof-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .proof-card img {
+      width: 110px;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #5eead4;
+      background: var(--white);
+      flex-shrink: 0;
+    }
+
+    .proof-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .proof-info p {
+      font-size: 13px;
+      color: #115e59;
+      font-weight: 600;
+    }
+
+    .btn-view-proof {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: #0f766e;
+      color: var(--white);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: background-color 0.2s ease;
+    }
+
+    .btn-view-proof:hover {
+      background: #115e59;
+    }
+
+    .modal-footer {
+      padding: 16px 26px;
+      border-top: 1px solid var(--border-color);
+      background: #fafafa;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-close-footer {
+      background: var(--white);
+      color: var(--text-main);
+      border: 1.5px solid var(--border-color);
+      padding: 9px 20px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .btn-close-footer:hover {
+      background: #f3f4f6;
+    }
+
     /* ================= EMPTY STATE ================= */
     .empty-state {
       background: var(--white);
@@ -420,6 +710,17 @@ const [arsipRows] = await pool.query('SELECT * FROM Mobil_Terjual ORDER BY tangg
         font-size: 24px;
       }
     }
+
+    @media (max-width: 640px) {
+      .spec-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .proof-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
   </style>
 </head>
 <body>
@@ -427,8 +728,11 @@ const [arsipRows] = await pool.query('SELECT * FROM Mobil_Terjual ORDER BY tangg
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="/admin/dashboard" class="brand-title">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="brand-title-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </div>
       </a>
       <h2>Admin Panel</h2>
     </div>
@@ -467,51 +771,274 @@ const [arsipRows] = await pool.query('SELECT * FROM Mobil_Terjual ORDER BY tangg
             <thead>
               <tr>
                 <th>ID Mobil</th>
-                <th>Brand & Model</th>
+                <th>Brand &amp; Model</th>
                 <th>Kategori</th>
                 <th>Harga</th>
                 <th>Bukti Penjualan</th>
                 <th>Tanggal Terjual</th>
                 <th>Status</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              {arsipRows.map((item) => (
-                <tr>
-                  <td><span class="id-badge">#{item.id_mobil}</span></td>
-                  <td>
-                    <div class="car-name">
-                      <strong>{item.brand_mobil}</strong>
-                      <span>{item.model_mobil}</span>
-                    </div>
-                  </td>
-                  <td><span class="kategori-pill">{item.kategori_mobil}</span></td>
-                  <td class="price-cell">Rp {Number(item.harga).toLocaleString('id-ID')}</td>
-                  <td>
-                    <a
-                      href={item.bukti_penjualan}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title="Lihat ukuran penuh"
-                      class="bukti-link"
-                    >
-                      <img
-                        src={item.bukti_penjualan}
-                        alt={`Bukti penjualan ${item.brand_mobil} ${item.model_mobil}`}
-                        class="bukti-thumb"
-                      />
-                    </a>
-                  </td>
-                  <td class="date-cell">{new Date(item.tanggal_terjual).toLocaleString('id-ID')}</td>
-                  <td><span class="badge-sold">Terjual</span></td>
-                </tr>
-              ))}
+              {arsipRows.map((item) => {
+                const detailPayload = JSON.stringify({
+                  id_mobil: item.id_mobil,
+                  brand_mobil: item.brand_mobil,
+                  model_mobil: item.model_mobil,
+                  harga: Number(item.harga || 0),
+                  kategori_mobil: item.kategori_mobil || '-',
+                  transmisi: item.transmisi || '-',
+                  warna_mobil: item.warna_mobil || '-',
+                  status_pajak: item.status_pajak || '-',
+                  jumlah_km: Number(item.jumlah_km || 0),
+                  tahun_mobil: item.tahun_mobil || '-',
+                  kapasitas_mesin: Number(item.kapasitas_mesin || 0),
+                  deskripsi_mobil: item.deskripsi_mobil || '',
+                  gambar_mobil: parseImages(item.gambar_mobil),
+                  bukti_penjualan: item.bukti_penjualan || '',
+                  tanggal_terjual: item.tanggal_terjual
+                    ? new Date(item.tanggal_terjual).toLocaleString('id-ID')
+                    : '-'
+                });
+
+                return (
+                  <tr>
+                    <td><span class="id-badge">#{item.id_mobil}</span></td>
+                    <td>
+                      <div class="car-name">
+                        <strong>{item.brand_mobil}</strong>
+                        <span>{item.model_mobil}</span>
+                      </div>
+                    </td>
+                    <td><span class="kategori-pill">{item.kategori_mobil}</span></td>
+                    <td class="price-cell">Rp {Number(item.harga).toLocaleString('id-ID')}</td>
+                    <td>
+                      <a
+                        href={item.bukti_penjualan}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Lihat ukuran penuh"
+                        class="bukti-link"
+                      >
+                        <img
+                          src={item.bukti_penjualan}
+                          alt={`Bukti penjualan ${item.brand_mobil} ${item.model_mobil}`}
+                          class="bukti-thumb"
+                        />
+                      </a>
+                    </td>
+                    <td class="date-cell">{new Date(item.tanggal_terjual).toLocaleString('id-ID')}</td>
+                    <td><span class="badge-sold">Terjual</span></td>
+                    <td>
+                      <button
+                        type="button"
+                        class="btn-detail js-detail-btn"
+                        data-detail={detailPayload}
+                      >
+                        Detail
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
     )}
   </main>
+
+  <!-- Modal Detail Mobil Arsip -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-badges">
+            <span class="id-badge" id="modalCarId">#000000</span>
+            <span class="badge-sold">Terjual</span>
+          </div>
+          <h3 id="modalCarTitle">Detail Mobil</h3>
+          <span class="modal-date" id="modalSoldDate">Terjual pada: -</span>
+        </div>
+        <button type="button" class="modal-close" id="closeDetailBtn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div>
+          <div class="detail-section-title">Foto Unit Kendaraan</div>
+          <div class="detail-gallery" id="modalCarGallery"></div>
+        </div>
+
+        <div>
+          <div class="detail-section-title">Spesifikasi &amp; Harga</div>
+          <div class="spec-grid">
+            <div class="spec-item">
+              <span class="spec-label">Harga Terjual</span>
+              <span class="spec-value price" id="specHarga">-</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Kategori</span>
+              <span class="spec-value" id="specKategori">-</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Tahun</span>
+              <span class="spec-value" id="specTahun">-</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Transmisi</span>
+              <span class="spec-value" id="specTransmisi">-</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Kapasitas Mesin</span>
+              <span class="spec-value" id="specMesin">-</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Jarak Tempuh</span>
+              <span class="spec-value" id="specKm">-</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Warna</span>
+              <span class="spec-value" id="specWarna">-</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Status Pajak</span>
+              <span class="spec-value" id="specPajak">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="detail-section-title">Deskripsi Unit</div>
+          <div class="desc-box" id="specDeskripsi">-</div>
+        </div>
+
+        <div>
+          <div class="detail-section-title">Bukti Penjualan</div>
+          <div class="proof-card">
+            <img id="modalProofImg" src="" alt="Bukti penjualan" />
+            <div class="proof-info">
+              <p>Dokumen bukti transaksi penjualan unit</p>
+              <a id="modalProofLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-view-proof">
+                Buka Bukti Ukuran Penuh &nearr;
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-close-footer" id="closeFooterBtn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const detailModal = document.getElementById('detailModal') as HTMLElement | null;
+    const closeDetailBtn = document.getElementById('closeDetailBtn') as HTMLButtonElement | null;
+    const closeFooterBtn = document.getElementById('closeFooterBtn') as HTMLButtonElement | null;
+
+    const modalCarId = document.getElementById('modalCarId') as HTMLElement | null;
+    const modalCarTitle = document.getElementById('modalCarTitle') as HTMLElement | null;
+    const modalSoldDate = document.getElementById('modalSoldDate') as HTMLElement | null;
+    const modalCarGallery = document.getElementById('modalCarGallery') as HTMLElement | null;
+
+    const specHarga = document.getElementById('specHarga') as HTMLElement | null;
+    const specKategori = document.getElementById('specKategori') as HTMLElement | null;
+    const specTahun = document.getElementById('specTahun') as HTMLElement | null;
+    const specTransmisi = document.getElementById('specTransmisi') as HTMLElement | null;
+    const specMesin = document.getElementById('specMesin') as HTMLElement | null;
+    const specKm = document.getElementById('specKm') as HTMLElement | null;
+    const specWarna = document.getElementById('specWarna') as HTMLElement | null;
+    const specPajak = document.getElementById('specPajak') as HTMLElement | null;
+    const specDeskripsi = document.getElementById('specDeskripsi') as HTMLElement | null;
+
+    const modalProofImg = document.getElementById('modalProofImg') as HTMLImageElement | null;
+    const modalProofLink = document.getElementById('modalProofLink') as HTMLAnchorElement | null;
+
+    function openDetailModal(rawJson: string) {
+      if (!detailModal) return;
+
+      try {
+        const data = JSON.parse(rawJson);
+
+        if (modalCarId) modalCarId.textContent = `#${data.id_mobil}`;
+        if (modalCarTitle) modalCarTitle.textContent = `${data.brand_mobil} ${data.model_mobil}`;
+        if (modalSoldDate) modalSoldDate.textContent = `Terjual pada: ${data.tanggal_terjual}`;
+
+        if (specHarga) specHarga.textContent = `Rp ${Number(data.harga || 0).toLocaleString('id-ID')}`;
+        if (specKategori) specKategori.textContent = data.kategori_mobil || '-';
+        if (specTahun) specTahun.textContent = String(data.tahun_mobil || '-');
+        if (specTransmisi) specTransmisi.textContent = data.transmisi || '-';
+        if (specMesin) specMesin.textContent = data.kapasitas_mesin ? `${Number(data.kapasitas_mesin).toLocaleString('id-ID')} CC` : '-';
+        if (specKm) specKm.textContent = `${Number(data.jumlah_km || 0).toLocaleString('id-ID')} KM`;
+        if (specWarna) specWarna.textContent = data.warna_mobil || '-';
+        if (specPajak) specPajak.textContent = data.status_pajak || '-';
+        if (specDeskripsi) {
+          specDeskripsi.textContent = data.deskripsi_mobil?.trim()
+            ? data.deskripsi_mobil
+            : 'Tidak ada catatan deskripsi pada unit ini.';
+        }
+
+        if (modalCarGallery) {
+          modalCarGallery.innerHTML = '';
+          const images: string[] = Array.isArray(data.gambar_mobil) ? data.gambar_mobil : [];
+          if (images.length === 0) {
+            modalCarGallery.innerHTML = '<p style="font-size:13px; color:#6b7280;">Tidak ada foto unit tersimpan.</p>';
+          } else {
+            images.forEach((src, idx) => {
+              const link = document.createElement('a');
+              link.href = src;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              link.title = `Buka foto ${idx + 1} ukuran penuh`;
+
+              const img = document.createElement('img');
+              img.src = src;
+              img.alt = `${data.brand_mobil} ${data.model_mobil} - Foto ${idx + 1}`;
+
+              link.appendChild(img);
+              modalCarGallery.appendChild(link);
+            });
+          }
+        }
+
+        if (modalProofImg) modalProofImg.src = data.bukti_penjualan || '';
+        if (modalProofLink) modalProofLink.href = data.bukti_penjualan || '#';
+
+        detailModal.classList.add('show');
+      } catch (err) {
+        console.error('Gagal memuat detail arsip:', err);
+      }
+    }
+
+    function closeDetailModal() {
+      if (!detailModal) return;
+      detailModal.classList.remove('show');
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('.js-detail-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const raw = btn.dataset.detail || '';
+        if (raw) openDetailModal(raw);
+      });
+    });
+
+    if (closeDetailBtn) closeDetailBtn.addEventListener('click', closeDetailModal);
+    if (closeFooterBtn) closeFooterBtn.addEventListener('click', closeDetailModal);
+
+    if (detailModal) {
+      detailModal.addEventListener('click', (e) => {
+        if (e.target === detailModal) closeDetailModal();
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && detailModal?.classList.contains('show')) {
+        closeDetailModal();
+      }
+    });
+  </script>
 
 </body>
 </html>

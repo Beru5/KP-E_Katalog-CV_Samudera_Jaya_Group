@@ -23,9 +23,20 @@ if (sessionRows.length === 0) {
 const currentAdmin = sessionRows[0];
 
 const [mobilRows] = await pool.query('SELECT COUNT(*) as total FROM Mobil');
+const [arsipRows] = await pool.query('SELECT COUNT(*) as total FROM Mobil_Terjual');
 const [promoRows] = await pool.query('SELECT COUNT(*) as total FROM Promo');
+
 const totalMobil = mobilRows[0].total;
+const totalTerjual = arsipRows[0].total;
 const totalPromo = promoRows[0].total;
+
+let totalLog = null;
+try {
+  const [logRows] = await pool.query('SELECT COUNT(*) as total FROM Audit_Log');
+  totalLog = logRows[0].total;
+} catch {
+  totalLog = null;
+}
 ---
 
 <html lang="id">
@@ -88,9 +99,20 @@ const totalPromo = promoRows[0].total;
 
     .brand-title {
       display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-title img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-title-text {
+      display: flex;
       flex-direction: column;
       gap: 2px;
-      text-decoration: none;
     }
 
     .brand-title .brand-main {
@@ -220,14 +242,14 @@ const totalPromo = promoRows[0].total;
     /* ================= STATS GRID ================= */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 22px;
       margin-bottom: 36px;
     }
 
     .stat-card {
       background: var(--white);
-      padding: 28px;
+      padding: 26px;
       border-radius: 18px;
       border: 1px solid var(--border-color);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
@@ -246,6 +268,14 @@ const totalPromo = promoRows[0].total;
       background: linear-gradient(90deg, var(--primary) 0%, #ef4444 100%);
     }
 
+    .stat-card.teal::before {
+      background: linear-gradient(90deg, #0f766e 0%, #14b8a6 100%);
+    }
+
+    .stat-card.slate::before {
+      background: linear-gradient(90deg, #1f2937 0%, #4b5563 100%);
+    }
+
     .stat-card:hover {
       transform: translateY(-2px);
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
@@ -256,6 +286,7 @@ const totalPromo = promoRows[0].total;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 16px;
+      gap: 10px;
     }
 
     .stat-card h3 {
@@ -273,15 +304,33 @@ const totalPromo = promoRows[0].total;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stat-card.teal .stat-icon {
+      background-color: #f0fdfa;
+      color: #0f766e;
+    }
+
+    .stat-card.slate .stat-icon {
+      background-color: #f3f4f6;
+      color: #1f2937;
     }
 
     .stat-value {
-      font-size: 38px;
+      font-size: 36px;
       font-weight: 800;
       color: var(--text-main);
       letter-spacing: -1px;
       line-height: 1.1;
       margin-bottom: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.text-mode {
+      font-size: 22px;
+      letter-spacing: -0.3px;
+      padding: 7px 0;
     }
 
     .stat-link {
@@ -298,6 +347,22 @@ const totalPromo = promoRows[0].total;
     .stat-link:hover {
       color: var(--primary-hover);
       gap: 10px;
+    }
+
+    .stat-card.teal .stat-link {
+      color: #0f766e;
+    }
+
+    .stat-card.teal .stat-link:hover {
+      color: #115e59;
+    }
+
+    .stat-card.slate .stat-link {
+      color: #374151;
+    }
+
+    .stat-card.slate .stat-link:hover {
+      color: #111827;
     }
 
     /* ================= QUICK ACTIONS ================= */
@@ -411,8 +476,11 @@ const totalPromo = promoRows[0].total;
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="/admin/dashboard" class="brand-title">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="brand-title-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </div>
       </a>
       <h2>Admin Panel</h2>
     </div>
@@ -420,7 +488,9 @@ const totalPromo = promoRows[0].total;
     <nav class="sidebar-nav">
       <a href="/admin/dashboard" class="active">Dashboard</a>
       <a href="/admin/mobil">Kelola Mobil</a>
+      <a href="/admin/mobil/arsip">Arsip Terjual</a>
       <a href="/admin/promo">Kelola Promo</a>
+      <a href="/admin/log">Audit Log</a>
     </nav>
 
     <a href="/admin/logout" class="logout">Logout</a>
@@ -430,7 +500,7 @@ const totalPromo = promoRows[0].total;
     <div class="header">
       <div class="header-title">
         <h1>Dashboard</h1>
-        <p class="header-subtitle">Ringkasan data katalog kendaraan dan promo aktif CV Samudera Jaya Group.</p>
+        <p class="header-subtitle">Ringkasan data katalog kendaraan, arsip penjualan, dan promo aktif CV Samudera Jaya Group.</p>
       </div>
 
       <div class="admin-pill">
@@ -442,7 +512,7 @@ const totalPromo = promoRows[0].total;
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-top">
-          <h3>Total Mobil Terdaftar</h3>
+          <h3>Mobil Tersedia</h3>
           <div class="stat-icon" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
@@ -454,6 +524,20 @@ const totalPromo = promoRows[0].total;
         </div>
         <p class="stat-value">{totalMobil}</p>
         <a href="/admin/mobil" class="stat-link">Kelola katalog mobil &rarr;</a>
+      </div>
+
+      <div class="stat-card teal">
+        <div class="stat-top">
+          <h3>Mobil Terjual (Arsip)</h3>
+          <div class="stat-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+        </div>
+        <p class="stat-value">{totalTerjual}</p>
+        <a href="/admin/mobil/arsip" class="stat-link">Lihat arsip terjual &rarr;</a>
       </div>
 
       <div class="stat-card">
@@ -469,15 +553,37 @@ const totalPromo = promoRows[0].total;
         <p class="stat-value">{totalPromo}</p>
         <a href="/admin/promo" class="stat-link">Kelola informasi promo &rarr;</a>
       </div>
+
+      <div class="stat-card slate">
+        <div class="stat-top">
+          <h3>Riwayat Aktivitas</h3>
+          <div class="stat-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10 9 9 9 8 9"/>
+            </svg>
+          </div>
+        </div>
+        <p class={`stat-value ${totalLog === null ? 'text-mode' : ''}`}>
+          {totalLog !== null ? totalLog : 'Aktif'}
+        </p>
+        <a href="/admin/log" class="stat-link">Buka audit log &rarr;</a>
+      </div>
     </div>
 
     <section class="quick-section">
       <h2>Aksi Cepat</h2>
-      <p>Akses langsung menu utama untuk mengelola unit kendaraan dan penawaran terbaru.</p>
+      <p>Akses langsung menu utama untuk mengelola unit kendaraan, arsip penjualan, dan penawaran terbaru.</p>
       <div class="quick-actions">
-        <a href="/admin/mobil" class="btn-primary">Kelola Data Mobil</a>
-        <a href="/admin/promo/create" class="btn-outline">+ Tambah Promo Baru</a>
-        <a href="/admin/promo" class="btn-outline">Lihat Daftar Promo</a>
+        <a href="/admin/mobil/create" class="btn-primary">+ Tambah Mobil Baru</a>
+        <a href="/admin/promo/create" class="btn-primary">+ Tambah Promo Baru</a>
+        <a href="/admin/mobil" class="btn-outline">Kelola Data Mobil</a>
+        <a href="/admin/mobil/arsip" class="btn-outline">Arsip Terjual</a>
+        <a href="/admin/promo" class="btn-outline">Daftar Promo</a>
+        <a href="/admin/log" class="btn-outline">Audit Log</a>
       </div>
     </section>
   </main>

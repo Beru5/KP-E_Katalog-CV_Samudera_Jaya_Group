@@ -3,8 +3,7 @@
 export const prerender = false;
 import { pool } from '../../../lib/db.js';
 import { catatLog } from '../../../lib/auditLog.js';
-import fs from 'node:fs';
-import path from 'node:path';
+import { uploadGambarKeCloud, hapusGambarDariCloud } from '../../../lib/upload.js';
 
 const sessionId = Astro.cookies.get('admin_session')?.value;
 if (!sessionId) return Astro.redirect('/admin/login');
@@ -28,8 +27,7 @@ const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'im
 const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const MAX_BUKTI_SIZE = 5 * 1024 * 1024; // 5 MB
 
-function removeLocalFiles(imageField) {
-  const uploadRoot = path.resolve('./public/uploads');
+async function removeCloudFiles(imageField) {
   let list = [];
   try {
     const parsed = JSON.parse(imageField || '[]');
@@ -38,18 +36,9 @@ function removeLocalFiles(imageField) {
     list = imageField ? [imageField] : [];
   }
 
-  for (const relPath of list) {
-    if (typeof relPath === 'string' && relPath.startsWith('/uploads/')) {
-      const relativeSubPath = relPath.replace(/^\/uploads\//, '');
-      const fullPath = path.resolve(uploadRoot, relativeSubPath);
-
-      if (
-        fullPath.startsWith(uploadRoot + path.sep) &&
-        fs.existsSync(fullPath) &&
-        fs.statSync(fullPath).isFile()
-      ) {
-        fs.unlinkSync(fullPath);
-      }
+  for (const imgUrl of list) {
+    if (typeof imgUrl === 'string' && imgUrl.includes('res.cloudinary.com')) {
+      await hapusGambarDariCloud(imgUrl);
     }
   }
 }
@@ -97,7 +86,7 @@ if (Astro.request.method === 'POST') {
         conn.release();
       }
 
-      removeLocalFiles(mobil.gambar_mobil);
+      await removeCloudFiles(mobil.gambar_mobil);
       return Astro.redirect('/admin/mobil?status=deleted');
     } else if (action === 'delete_sold') {
       const buktiFile = formData.get('bukti_penjualan');
@@ -109,22 +98,14 @@ if (Astro.request.method === 'POST') {
         throw new Error('Ukuran file bukti penjualan maksimal 5 MB.');
       }
 
-      const fileExt = path.extname(buktiFile.name || '').toLowerCase();
+      const rawName = buktiFile.name || '';
+      const dotIndex = rawName.lastIndexOf('.');
+      const fileExt = dotIndex !== -1 ? rawName.slice(dotIndex).toLowerCase() : '';
       if (!ALLOWED_IMAGE_TYPES.has(buktiFile.type) || !ALLOWED_IMAGE_EXTS.has(fileExt)) {
         throw new Error('File bukti penjualan harus berupa gambar berformat JPG, PNG, atau WEBP.');
       }
 
-      const uploadDir = path.resolve('./public/uploads/bukti');
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
-
-      const safeName = buktiFile.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9._-]/g, '');
-      const fileName = `bukti-${Date.now()}-${safeName || `file${fileExt}`}`;
-      const savedFilePath = path.join(uploadDir, fileName);
-      const buffer = Buffer.from(await buktiFile.arrayBuffer());
-      fs.writeFileSync(savedFilePath, buffer);
-      const buktiUrl = `/uploads/bukti/${fileName}`;
+      const buktiUrl = await uploadGambarKeCloud(buktiFile, 'samudera-jaya/bukti');
 
       const conn = await pool.getConnection();
       try {
@@ -171,11 +152,7 @@ if (Astro.request.method === 'POST') {
         await conn.commit();
       } catch (txErr) {
         await conn.rollback();
-        if (fs.existsSync(savedFilePath)) {
-          try {
-            fs.unlinkSync(savedFilePath);
-          } catch {}
-        }
+        await hapusGambarDariCloud(buktiUrl);
         throw txErr;
       } finally {
         conn.release();
@@ -256,12 +233,25 @@ const [mobilRows] = await pool.query('SELECT * FROM Mobil ORDER BY id_mobil DESC
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    
     .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-title img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-title-text {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      text-decoration: none;
     }
+
 
     .brand-title .brand-main {
       font-size: 18px;
@@ -850,8 +840,11 @@ const [mobilRows] = await pool.query('SELECT * FROM Mobil ORDER BY id_mobil DESC
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="/admin/dashboard" class="brand-title">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="brand-title-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </div>
       </a>
       <h2>Admin Panel</h2>
     </div>

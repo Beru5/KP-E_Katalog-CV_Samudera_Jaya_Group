@@ -2,6 +2,8 @@
 // @ts-nocheck
 export const prerender = false;
 import { pool } from '../../lib/db.js';
+import { SITE_CONFIG } from '../lib/siteConfig.js';
+import Footer from '../components/Footer.astro';
 
 const { id } = Astro.params;
 
@@ -90,6 +92,17 @@ if (images.length === 0) {
 
     .brand-logo {
       text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-text {
       display: flex;
       align-items: baseline;
       gap: 6px;
@@ -546,14 +559,16 @@ if (images.length === 0) {
   <nav class="navbar">
     <div class="nav-container">
       <a href="/" class="brand-logo">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <span class="brand-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </span>
       </a>
       <ul class="nav-links">
         <li><a href="/">BERANDA</a></li>
-        <li><a href="/promo">PROMO</a></li>
+        <li><a href="/#promo-section">PROMO</a></li>
         <li><a href="/#pilih-mobil" class="active">BELI MOBIL</a></li>
-        <li><a href="/about">ABOUT US</a></li>
         <li><a href="/wishlist">WISHLIST</a></li>
       </ul>
     </div>
@@ -625,38 +640,7 @@ if (images.length === 0) {
     </div>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div class="footer-container">
-      <div class="footer-col">
-        <a href="/" class="brand-logo">
-          <span class="brand-main">SAMUDERA JAYA</span>
-          <span class="brand-sub">GROUP</span>
-        </a>
-        <p>Dealer mobil terpercaya di Pontianak, Kalimantan Barat dengan pilihan unit berkualitas, transparan, dan siap pakai untuk kebutuhan berkendara Anda.</p>
-      </div>
-      <div class="footer-col">
-        <h4>Navigasi</h4>
-        <ul class="footer-links">
-          <li><a href="/">Beranda</a></li>
-          <li><a href="/#pilih-mobil">Katalog Mobil</a></li>
-          <li><a href="/promo">Promo</a></li>
-          <li><a href="/wishlist">Wishlist Saya</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>Kontak Kami</h4>
-        <ul class="footer-links">
-          <li>Jl. A.Yani No. 123, Pontianak, Kalimantan Barat</li>
-          <li>0812-3456-7890</li>
-          <li>Senin - Sabtu: 08:00 - 17:00 WIB</li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      &copy; 2026 Samudera Jaya Group. All rights reserved.
-    </div>
-  </footer>
+  <Footer />
 
   <script define:vars={{ mobil }}>
     const track = document.getElementById('detailTrack');
@@ -681,24 +665,37 @@ if (images.length === 0) {
 
     const btn = document.getElementById('btnWishlist');
 
+    function getCleanWishlist() {
+      const raw = JSON.parse(localStorage.getItem('wishlist') || '[]');
+      const seen = new Set();
+      return raw.filter(item => {
+        const key = String(item.id_mobil);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
     function updateButtonState() {
-      const currentWishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
+      const currentWishlist = getCleanWishlist();
+      localStorage.setItem('wishlist', JSON.stringify(currentWishlist));
+
       const isExist = currentWishlist.some(item => String(item.id_mobil) === String(mobil.id_mobil));
 
       if (isExist) {
-        btn.textContent = 'Sudah di Wishlist';
-        btn.style.background = '#2ed573'; 
+        btn.textContent = 'Sudah di Wishlist (Hapus)';
+        btn.style.background = '#16a34a'; 
       } else {
         btn.textContent = 'Tambahkan ke Wishlist';
-        btn.style.background = '#ff4757'; 
+        btn.style.background = '#b91c1c'; 
       }
     }
 
     updateButtonState();
 
     btn.addEventListener('click', () => {
-      let currentWishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
-      const isExist = currentWishlist.some(item => String(item.id_mobil) !== String(mobil.id_mobil));
+      let currentWishlist = getCleanWishlist();
+      const isExist = currentWishlist.some(item => String(item.id_mobil) === String(mobil.id_mobil));
 
       if (isExist) {
         currentWishlist = currentWishlist.filter(item => String(item.id_mobil) !== String(mobil.id_mobil));

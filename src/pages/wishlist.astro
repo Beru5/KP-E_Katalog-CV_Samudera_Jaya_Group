@@ -1,12 +1,14 @@
 ---
 // @ts-nocheck
+import { SITE_CONFIG } from '../lib/siteConfig.js';
+import Footer from '../components/Footer.astro';
 ---
 
 <html lang="id">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wishlist - GOGO MOBIL</title>
+  <title>Wishlist - Samudera Jaya Group</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -61,23 +63,33 @@
     .brand-logo {
       text-decoration: none;
       display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-text {
+      display: flex;
       align-items: baseline;
       gap: 6px;
     }
 
-    .brand-logo .gogo {
-      font-size: 24px;
+    .brand-logo .brand-main {
+      font-size: 20px;
       font-weight: 800;
       color: #ef4444;
-      letter-spacing: -0.5px;
-      font-style: italic;
+      letter-spacing: 0.5px;
     }
 
-    .brand-logo .mobil {
+    .brand-logo .brand-sub {
       font-size: 16px;
       font-weight: 700;
       color: var(--white);
-      letter-spacing: 2px;
+      letter-spacing: 1.5px;
     }
 
     .nav-links {
@@ -191,7 +203,6 @@
       border-color: #fca5a5;
     }
 
-    /* Override inline styles dari script secara aman tanpa mengubah JS */
     .card img {
       width: 100% !important;
       height: 200px !important;
@@ -415,12 +426,16 @@
   <nav class="navbar">
     <div class="nav-container">
       <a href="/" class="brand-logo">
-        <span class="gogo">GOGO</span>
-        <span class="mobil">MOBIL</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <span class="brand-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </span>
       </a>
       <ul class="nav-links">
         <li><a href="/">BERANDA</a></li>
-        <li><a href="/">KATALOG</a></li>
+        <li><a href="/#promo-section">PROMO</a></li>
+        <li><a href="/#pilih-mobil">BELI MOBIL</a></li>
         <li><a href="/wishlist" class="active">WISHLIST</a></li>
       </ul>
     </div>
@@ -431,7 +446,7 @@
     <div class="header-container">
       <a href="/" class="back-link">&larr; Kembali ke Katalog Utama</a>
       <h1>Wishlist</h1>
-      <p class="page-subtitle">Daftar mobil pilihan yang telah Anda simpan untuk dibandingkan atau dilihat kembali kapan saja.</p>
+      <p class="page-subtitle">Daftar mobil pilihan Anda di Samudera Jaya Group untuk dibandingkan atau dilihat kembali kapan saja.</p>
     </div>
   </header>
 
@@ -441,42 +456,13 @@
       <div class="empty-icon">&#9825;</div>
       <h3>Wishlist Anda Masih Kosong</h3>
       <p>Belum ada mobil yang Anda tambahkan ke daftar keinginan.</p>
-      <a href="/" class="btn-browse">Cari Mobil Sekarang</a>
+      <a href="/#pilih-mobil" class="btn-browse">Cari Mobil Sekarang</a>
     </div>
 
     <div class="grid" id="wishlistGrid"></div>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div class="footer-container">
-      <div class="footer-col">
-        <a href="/" class="brand-logo">
-          <span class="gogo">GOGO</span>
-          <span class="mobil">MOBIL</span>
-        </a>
-        <p>Showroom mobil terpercaya dengan pilihan unit berkualitas, transparan, dan siap pakai untuk kebutuhan berkendara Anda.</p>
-      </div>
-      <div class="footer-col">
-        <h4>Navigasi</h4>
-        <ul class="footer-links">
-          <li><a href="/">Beranda</a></li>
-          <li><a href="/">Katalog Mobil</a></li>
-          <li><a href="/wishlist">Wishlist Saya</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>Kontak</h4>
-        <ul class="footer-links">
-          <li>Senin - Minggu: 08.00 - 18.00 WIB</li>
-          <li>Layanan Pelanggan: Siap Membantu</li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      &copy; 2026 GOGO MOBIL. Hak cipta dilindungi.
-    </div>
-  </footer>
+  <Footer />
 
   <script>
     function formatMaskedPrice(harga: number | string, visibleDigits: number = 3) {
@@ -502,11 +488,23 @@
       return 'Rp ' + result;
     }
 
+    function getCleanWishlist(): any[] {
+      const raw: any[] = JSON.parse(localStorage.getItem('wishlist') || '[]');
+      const seen = new Set();
+      return raw.filter((item: any) => {
+        const key = String(item.id_mobil);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
     function renderWishlist() {
       const wishlistGrid = document.getElementById('wishlistGrid');
       const emptyMessage = document.getElementById('emptyMessage');
       
-      const wishlist: any[] = JSON.parse(localStorage.getItem('wishlist') || '[]');
+      const wishlist = getCleanWishlist();
+      localStorage.setItem('wishlist', JSON.stringify(wishlist));
 
       if (!wishlistGrid || !emptyMessage) return;
 
@@ -532,14 +530,14 @@
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
-          <img src="${thumbnail}" alt="${mobil.model_mobil}" style="width: 100%; height: 150px; object-fit: cover; border-radius: 4px; margin-bottom: 10px;" />
-          <h3 style="margin-top: 0;">${mobil.brand_mobil} ${mobil.model_mobil}</h3>
+          <img src="${thumbnail}" alt="${mobil.model_mobil}" />
+          <h3>${mobil.brand_mobil} ${mobil.model_mobil}</h3>
           
-          <p style="font-size: 18px; color: #ff4757; margin: 5px 0;">
+          <p>
             <strong>${formatMaskedPrice(mobil.harga, mobil.digit_tampil)}</strong>
           </p>
 
-          <p style="font-size: 14px; color: #555;">
+          <p>
             ${mobil.kategori_mobil} | ${mobil.transmisi} | ${mobil.warna_mobil} <br/>
             Pajak: ${mobil.status_pajak}
           </p>
@@ -561,7 +559,7 @@
     }
 
     function removeFromWishlist(id: string) {
-      let wishlist: any[] = JSON.parse(localStorage.getItem('wishlist') || '[]');
+      let wishlist = getCleanWishlist();
       wishlist = wishlist.filter((item: any) => String(item.id_mobil) !== String(id));
       localStorage.setItem('wishlist', JSON.stringify(wishlist));
       

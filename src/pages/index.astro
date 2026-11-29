@@ -1,6 +1,8 @@
 ---
 // @ts-nocheck
 import { pool } from '../lib/db.js';
+import { SITE_CONFIG } from '../lib/siteConfig.js';
+import Footer from '../components/Footer.astro';
 
 const [rows] = await pool.query('SELECT * FROM Mobil');
 const databaseMobil = rows;
@@ -92,6 +94,31 @@ function formatMaskedPrice(harga, visibleDigits = 3) {
     .hero p { font-size: 16px; color: #ddd; margin-bottom: 30px; line-height: 1.6; }
     .hero-buttons { display: flex; gap: 15px; flex-wrap: wrap; }
 
+    .nav-logo img,
+.footer-logo img {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+.footer-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+  .nav-logo img,
+  .footer-logo img {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+  }
+  .footer-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
     /* FILTER SECTION */
     .filter-section { margin-top: 40px; padding: 0 20px; }
     .filter-section h2 { text-align: center; font-size: 28px; font-weight: 800; margin-bottom: 5px; }
@@ -258,19 +285,17 @@ function formatMaskedPrice(harga, visibleDigits = 3) {
 
   <!-- NAVBAR -->
   <nav class="navbar">
-    <div class="nav-logo">
-      <span>Samudera</span> Jaya Group
-    </div>
+    <a href="/" class="nav-logo">
+      <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+      <div><span>Samudera</span> Jaya Group</div>
+    </a>
     <div class="nav-links">
       <a href="/">Beranda</a>
-      <a href="/promo">Promo</a>
+      <a href="/#promo-section">Promo</a>
       <a href="#pilih-mobil">Beli Mobil</a>
-      <a href="/about">About Us</a>
       <a href="/wishlist">Wishlist</a>
     </div>
     <div class="nav-actions">
-      <span>📍 Pontianak</span>
-      <a href="/login">👤 Login / Daftar</a>
       <button class="btn-red">Hubungi Kami</button>
     </div>
   </nav>
@@ -419,7 +444,7 @@ function formatMaskedPrice(harga, visibleDigits = 3) {
 
     <!-- PROMO SECTION -->
     {databasePromo.length > 0 && (
-      <div class="promo-section">
+      <div class="promo-section"  id="promo-section">
         <div class="promo-header">
           <div>
             <h2>Promo Terbaru</h2>
@@ -438,7 +463,6 @@ function formatMaskedPrice(harga, visibleDigits = 3) {
             </a>
           ))}
         </div>
-        <a href="/promo" class="btn-all-promo">Lihat Semua Promo</a>
       </div>
     )}
   </div>
@@ -540,43 +564,7 @@ function formatMaskedPrice(harga, visibleDigits = 3) {
     </div>
   </div>
 
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div class="footer-grid">
-      <div>
-        <div class="footer-logo"><span>Samudera</span> Jaya Group</div>
-        <p class="footer-desc">Dealer Toyota Andalan Anda di Pontianak, Kalimantan Barat. Melayani pembelian, servis, dan suku cadang resmi dengan pelayanan terbaik sejak 2010.</p>
-      </div>
-      <div>
-        <h4>Layanan Pelanggan</h4>
-        <ul>
-          <li><a href="#pilih-mobil">Beli Mobil</a></li>
-          <li><a href="#">Dapatkan Penawaran</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Purna Jual</h4>
-        <ul>
-          <li><a href="#">Bodi & Cat</a></li>
-          <li><a href="#">Suku Cadang & Aksesoris</a></li>
-          <li><a href="#">Layanan Kendaraan</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Kontak Kami</h4>
-        <ul>
-          <li>📍 Jl. A.Yani No. 123, Pontianak, Kalimantan Barat</li>
-          <li>📞 0812-3456-7890</li>
-          <li>🕒 Senin - Sabtu: 08:00 - 17:00</li>
-        </ul>
-        <a href="#" class="btn-whatsapp">💬 Chat via WhatsApp</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <p>&copy; 2024 Samudera Jaya Group. All rights reserved.</p>
-      <p>Kebijakan Privasi & Syarat Ketentuan</p>
-    </div>
-  </footer>
+  <Footer />
 
   <!-- SCRIPT FILTER & SPK MOORA -->
   <script>

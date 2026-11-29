@@ -2,6 +2,7 @@
 // @ts-nocheck
 export const prerender = false;
 import { pool } from '../../../lib/db.js';
+import { hapusGambarDariCloud } from '../../../lib/upload.js';
 
 const sessionId = Astro.cookies.get('admin_session')?.value;
 if (!sessionId) return Astro.redirect('/admin/login');
@@ -23,7 +24,13 @@ if (Astro.request.method === 'POST') {
   if (action === 'delete') {
     const promo_id = formData.get('promo_id');
     if (promo_id) {
+      const [existingRows] = await pool.query('SELECT promo_gambar FROM Promo WHERE promo_id = ?', [promo_id]);
       await pool.query('DELETE FROM Promo WHERE promo_id = ?', [promo_id]);
+
+      if (existingRows.length > 0 && existingRows[0].promo_gambar) {
+        await hapusGambarDariCloud(existingRows[0].promo_gambar);
+      }
+
       return Astro.redirect('/admin/promo');
     }
   }
@@ -90,12 +97,25 @@ const [promoRows] = await pool.query('SELECT * FROM Promo ORDER BY promo_id DESC
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    
     .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-title img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-title-text {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      text-decoration: none;
     }
+
 
     .brand-title .brand-main {
       font-size: 18px;
@@ -392,8 +412,11 @@ const [promoRows] = await pool.query('SELECT * FROM Promo ORDER BY promo_id DESC
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="/admin/dashboard" class="brand-title">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="brand-title-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </div>
       </a>
       <h2>Admin Panel</h2>
     </div>
@@ -401,7 +424,9 @@ const [promoRows] = await pool.query('SELECT * FROM Promo ORDER BY promo_id DESC
     <nav class="sidebar-nav">
       <a href="/admin/dashboard">Dashboard</a>
       <a href="/admin/mobil">Kelola Mobil</a>
+      <a href="/admin/mobil/arsip">Arsip Terjual</a>
       <a href="/admin/promo" class="active">Kelola Promo</a>
+      <a href="/admin/log">Audit Log</a>
     </nav>
 
     <a href="/admin/logout" class="logout">Logout</a>

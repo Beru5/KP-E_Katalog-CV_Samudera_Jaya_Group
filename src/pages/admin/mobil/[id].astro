@@ -3,8 +3,7 @@
 export const prerender = false;
 import { pool } from '../../../lib/db.js';
 import { catatLog } from '../../../lib/auditLog.js';
-import fs from 'node:fs';
-import path from 'node:path';
+import { uploadGambarKeCloud, hapusGambarDariCloud } from '../../../lib/upload.js';
 
 const sessionId = Astro.cookies.get('admin_session')?.value;
 if (!sessionId) return Astro.redirect('/admin/login');
@@ -29,8 +28,7 @@ const [rows] = await pool.query('SELECT * FROM Mobil WHERE id_mobil = ?', [id]);
 if (rows.length === 0) return Astro.redirect('/admin/mobil');
 const mobil = rows[0];
 
-function removeLocalFiles(imageField) {
-  const uploadRoot = path.resolve('./public');
+async function removeCloudFiles(imageField) {
   let list = [];
   try {
     list = JSON.parse(imageField || '[]');
@@ -38,12 +36,9 @@ function removeLocalFiles(imageField) {
     list = imageField ? [imageField] : [];
   }
 
-  for (const relPath of list) {
-    if (typeof relPath === 'string' && relPath.startsWith('/uploads/')) {
-      const fullPath = path.join(uploadRoot, relPath);
-      if (fs.existsSync(fullPath)) {
-        fs.unlinkSync(fullPath);
-      }
+  for (const imgUrl of list) {
+    if (typeof imgUrl === 'string' && imgUrl.includes('res.cloudinary.com')) {
+      await hapusGambarDariCloud(imgUrl);
     }
   }
 }
@@ -80,7 +75,7 @@ if (Astro.request.method === 'POST') {
         conn.release();
       }
 
-      removeLocalFiles(mobil.gambar_mobil);
+      await removeCloudFiles(mobil.gambar_mobil);
       return Astro.redirect('/admin/mobil?status=deleted');
     }
 
@@ -94,16 +89,7 @@ if (Astro.request.method === 'POST') {
         throw new Error('File bukti penjualan harus berupa gambar (JPG, PNG, WEBP, dll).');
       }
 
-      const uploadDir = path.resolve('./public/uploads/bukti');
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
-
-      const safeName = buktiFile.name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9._-]/g, '');
-      const fileName = `bukti-${Date.now()}-${safeName}`;
-      const buffer = Buffer.from(await buktiFile.arrayBuffer());
-      fs.writeFileSync(path.join(uploadDir, fileName), buffer);
-      const buktiUrl = `/uploads/bukti/${fileName}`;
+      const buktiUrl = await uploadGambarKeCloud(buktiFile, 'samudera-jaya/bukti');
 
       const conn = await pool.getConnection();
       try {
@@ -187,19 +173,13 @@ if (Astro.request.method === 'POST') {
 
     const imageFiles = formData.getAll('gambar_mobil');
     let gambar_mobil_json = mobil.gambar_mobil;
-
     const validFiles = imageFiles.filter(f => f && typeof f === 'object' && f.size > 0);
+
     if (validFiles.length > 0) {
-      const uploadDir = path.resolve('./public/uploads');
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
       const savedFileNames = [];
       for (const file of validFiles) {
-        const buffer = Buffer.from(await file.arrayBuffer());
-        const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
-        fs.writeFileSync(path.join(uploadDir, fileName), buffer);
-        savedFileNames.push(`/uploads/${fileName}`);
+        const imageUrl = await uploadGambarKeCloud(file, 'samudera-jaya/mobil');
+        savedFileNames.push(imageUrl);
       }
       gambar_mobil_json = JSON.stringify(savedFileNames);
     }
@@ -243,6 +223,10 @@ if (Astro.request.method === 'POST') {
       });
 
       await conn.commit();
+
+      if (validFiles.length > 0) {
+        await removeCloudFiles(mobil.gambar_mobil);
+      }
     } catch (txErr) {
       await conn.rollback();
       throw txErr;
@@ -325,12 +309,25 @@ try {
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    
     .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-title img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-title-text {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      text-decoration: none;
     }
+
 
     .brand-title .brand-main {
       font-size: 18px;
@@ -898,8 +895,11 @@ try {
   <aside class="sidebar">
     <div class="sidebar-brand">
       <a href="/admin/dashboard" class="brand-title">
-        <span class="brand-main">SAMUDERA JAYA</span>
-        <span class="brand-sub">GROUP</span>
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="brand-title-text">
+          <span class="brand-main">SAMUDERA JAYA</span>
+          <span class="brand-sub">GROUP</span>
+        </div>
       </a>
       <h2>Admin Panel</h2>
     </div>

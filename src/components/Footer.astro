@@ -1,0 +1,198 @@
+---
+// @ts-nocheck
+import { SITE_CONFIG } from '../lib/siteConfig.js';
+---
+
+<footer class="site-footer">
+  <div class="site-footer-grid">
+    <div class="site-footer-brand">
+      <a href="/" class="site-footer-logo">
+        <img src="/logo.png" alt="Logo Samudera Jaya Group" />
+        <div class="site-footer-logo-text">
+          <span class="main">SAMUDERA JAYA</span>
+          <span class="sub">GROUP</span>
+        </div>
+      </a>
+      <p>
+        Dealer mobil terpercaya di Pontianak, Kalimantan Barat. Melayani pembelian unit berkualitas, tukar tambah, dan layanan purna jual dengan proses transparan.
+      </p>
+    </div>
+
+    <div>
+      <h4>Navigasi</h4>
+      <ul>
+        <li><a href="/">Beranda</a></li>
+        <li><a href="/#pilih-mobil">Beli Mobil</a></li>
+        <li><a href="/#promo-section">Promo Terbaru</a></li>
+        <li><a href="/wishlist">Wishlist Saya</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h4>Layanan</h4>
+      <ul>
+        <li><a href="/#pilih-mobil">Katalog Unit Tersedia</a></li>
+        <li><a href="/#pilih-mobil">Rekomendasi Mobil (SPK)</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h4>Kontak Kami</h4>
+      <ul class="contact-list">
+        <li>📍 Jl. Khw. Hasyim No. 42-44, Pontianak, Kalimantan Barat</li>
+        <li>📞 {SITE_CONFIG.phoneDisplay}</li>
+        <li>🕒 Senin - Sabtu: 08:00 - 17:00 WIB</li>
+      </ul>
+      <a
+        href={`https://wa.me/${SITE_CONFIG.whatsappNumber}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-wa-footer"
+      >
+        💬 Chat via WhatsApp
+      </a>
+    </div>
+  </div>
+
+  <div class="site-footer-bottom">
+    <p>&copy; 2026 CV Samudera Jaya Group. All rights reserved.</p>
+    <p>Pontianak, Kalimantan Barat</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background-color: #140808;
+    color: rgba(255, 255, 255, 0.78);
+    padding: 56px 24px 28px;
+    border-top: 3px solid #b91c1c;
+    margin-top: auto;
+  }
+
+  .site-footer-grid {
+    max-width: 1200px;
+    margin: 0 auto 40px;
+    display: grid;
+    grid-template-columns: 1.8fr 1fr 1fr 1.3fr;
+    gap: 36px;
+  }
+
+  .site-footer-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    margin-bottom: 14px;
+  }
+
+  .site-footer-logo img {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  .site-footer-logo-text {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .site-footer-logo-text .main {
+    font-size: 19px;
+    font-weight: 800;
+    color: #ef4444;
+    letter-spacing: 0.4px;
+  }
+
+  .site-footer-logo-text .sub {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 1.4px;
+  }
+
+  .site-footer-brand p {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.68);
+  }
+
+  .site-footer h4 {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 16px;
+  }
+
+  .site-footer ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .site-footer ul li {
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.72);
+    line-height: 1.5;
+  }
+
+  .site-footer ul li a {
+    color: rgba(255, 255, 255, 0.72);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .site-footer ul li a:hover {
+    color: #ef4444;
+  }
+
+  .btn-wa-footer {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #16a34a;
+    color: #ffffff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-top: 16px;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .btn-wa-footer:hover {
+    background-color: #15803d;
+    transform: translateY(-1px);
+  }
+
+  .site-footer-bottom {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  @media (max-width: 900px) {
+    .site-footer-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .site-footer-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+  }
+</style>
