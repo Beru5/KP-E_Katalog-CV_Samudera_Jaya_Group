@@ -2,7 +2,7 @@
 // @ts-nocheck
 export const prerender = false;
 import { pool } from '../../lib/db.js';
-import { SITE_CONFIG } from '../lib/siteConfig.js';
+import { SITE_CONFIG } from '../../lib/siteConfig.js';
 import Footer from '../../components/Footer.astro';
 
 const { id } = Astro.params;
@@ -22,6 +22,25 @@ try {
 if (!mobil) {
   return Astro.redirect('/404');
 }
+
+function formatHargaSensor(harga, digitTampil) {
+  const numeric = Math.floor(Number(harga) || 0);
+  const rawDigits = String(numeric);
+  const visibleCount = Number(digitTampil);
+
+  if (!visibleCount || visibleCount <= 0 || visibleCount >= rawDigits.length) {
+    return `Rp ${numeric.toLocaleString('id-ID')}`;
+  }
+
+  const visiblePart = rawDigits.slice(0, visibleCount);
+  const maskedPart = 'x'.repeat(rawDigits.length - visibleCount);
+  const combined = visiblePart + maskedPart;
+
+  const formatted = combined.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `Rp ${formatted}`;
+}
+
+const hargaTampil = formatHargaSensor(mobil.harga, mobil.digit_tampil);
 
 let images = [];
 try {
@@ -611,7 +630,7 @@ if (images.length === 0) {
           </div>
           <div class="price-highlight">
             <span class="price-label">Harga Penawaran</span>
-            <span class="price-value">Rp {Number(mobil.harga).toLocaleString('id-ID')}</span>
+            <span class="price-value">{hargaTampil}</span>
           </div>
         </div>
 
@@ -620,7 +639,7 @@ if (images.length === 0) {
             <tr><td>Kategori</td><td>{mobil.kategori_mobil}</td></tr>
             <tr><td>Warna</td><td>{mobil.warna_mobil}</td></tr>
             <tr><td>Transmisi</td><td>{mobil.transmisi}</td></tr>
-            <tr><td>Harga</td><td><strong>Rp {Number(mobil.harga).toLocaleString('id-ID')}</strong></td></tr>
+            <tr><td>Harga</td><td><strong>{hargaTampil}</strong></td></tr>
             <tr><td>Jarak Tempuh</td><td>{Number(mobil.jumlah_km).toLocaleString('id-ID')} km</td></tr>
             <tr><td>Status Pajak</td><td>{mobil.status_pajak}</td></tr>
           </table>
